@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/SeaPower.Cli/SeaPower.Cli.csproj" />
+  <Project Path="src/SeaPower.GameBridge/SeaPower.GameBridge.csproj" />
+</Solution>

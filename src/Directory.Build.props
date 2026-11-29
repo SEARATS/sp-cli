@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SeaPower.GameBridge'">
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+    <SeaPowerDir Condition="'$(SeaPowerDir)' == ''">$(SEA_POWER_DIR)</SeaPowerDir>
+    <SeaPowerDir Condition="'$(SeaPowerDir)' == ''">C:/Program Files (x86)/Steam/steamapps/common/Sea Power</SeaPowerDir>
+    <GameManaged>$(SeaPowerDir)/Sea Power_Data/Managed</GameManaged>
+    <AnchorChainDll Condition="'$(AnchorChainDll)' == ''">$(SeaPowerDir)/../../workshop/content/1286220/3380210757/AnchorChain.dll</AnchorChainDll>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+</Project>

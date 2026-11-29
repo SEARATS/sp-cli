@@ -1,41 +1,5 @@
 # Sea Power CLI
 
-## 0.2.4 game bridge unreleased
-
-Keel can start the bridge during loading. The bridge waits for the first live
-Noesis view before installing its briefing and combat hooks. Enable Sea Power
-Game Bridge in the game's mod list and keep its local `enabled.txt` marker.
-Verified on Sea Power `0.9.3-261116` with Keel `0.8.2` by opening the stock
-Spruance VLS in the encyclopedia, closing its reference card through the CLI,
-and capturing the rendered ship.
-
-## 0.2.3 game bridge unreleased
-
-- The game bridge checks for an active campaign through a generated native singleton binding.
-- The mod embeds bindings generated from the pinned sp-internals submodule.
-  Verified by Release build and offline member resolution against Sea Power `0.9.3-261116`.
-
-## 0.2.2 unreleased
-
-- Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.
-
-
-## 0.2.1 unreleased
-
-- Builds shared UI from the pinned `SEARATS/sp-controls` submodule.
-- Initialize dependencies with `git submodule update --init --recursive`
-  before building this checkout.
-- Verification passed for the migrated Release solution build.
-
-Version 0.2.0 (unreleased) adds optional R.A.T.S. Keel interoperability. `keel status`
-reads the loader state; `keel report` reads its report; `keel open` and `keel close`
-control the report window. Inspection, status and screenshots include Keel state.
-UI-changing actions refuse to run while Keel is starting or its report covers the
-game, preventing invisible clicks through that window. Keel is not a dependency
-of the bridge. `logs` also includes Keel's log, session, report and crash stack;
-it works after the game has stopped. The CLI detects stale bridge sessions left
-by a crash and directs the caller to those diagnostics.
-
 Development tools for operating Sea Power's menus and inspecting actual units.
 A small AnchorChain mod reads Noesis controls and simulator objects and executes
 native actions on Unity's main thread.
@@ -45,11 +9,11 @@ game-assembly dependencies. Newtonsoft.Json provides JSONPath,
 System.Linq.Dynamic.Core provides Dynamic LINQ, and YamlDotNet handles YAML.
 These packages are not deployed to the game.
 
-Only `launch --confirm` starts Sea Power.
+Only `launch --confirm` starts Sea Power. See the [changelog](CHANGELOG.md) for release notes.
 
 ## Build and enable
 
-Build or publish the CLI independently of the game:
+Build or publish the CLI with the .NET 10 SDK:
 
 ```powershell
 dotnet build src/SeaPower.Cli/SeaPower.Cli.csproj
@@ -65,11 +29,17 @@ restart. You can also run it directly from the project:
 dotnet run --project src/SeaPower.Cli -- status
 ```
 
-Build and deploy the game bridge:
+Initialize the pinned UI and game-binding sources before building the game bridge.
+The bridge also needs an installed Sea Power build, BepInEx and the Anchor Chain
+reference DLL. Keel can load the bridge through its Anchor Chain compatibility.
 
 ```powershell
+git submodule update --init --recursive
 dotnet build src/SeaPower.GameBridge/SeaPower.GameBridge.csproj
 ```
+
+Set `SEA_POWER_DIR` or pass `-p:SeaPowerDir=PATH` for a non-default Steam library.
+Pass `-p:AnchorChainDll=PATH` if Anchor Chain is in a different Workshop library.
 
 Deployment is the default on Windows. Close the game first, or use
 `-p:DeployToGame=false` to build without deploying.
@@ -102,7 +72,7 @@ seapower-cli status
 seapower-cli game-status
 seapower-cli workshop-update --mod-dir 'C:/Mods/UNREP'
 seapower-cli workshop-update --mod-dir 'C:/Mods/UNREP' --changelog 'Supply consumption update' --confirm
-seapower-cli workshop-create --mod-dir 'C:/Mods/NewMod' --visibility public --dependencies 3380210757 --confirm
+seapower-cli workshop-create --mod-dir 'C:/Mods/NewMod' --visibility public --dependencies 3835527459 --confirm
 seapower-cli workshop-status
 seapower-cli unity-explorer status
 seapower-cli unity-explorer install --confirm
@@ -259,8 +229,9 @@ inside the download in the package. Omit `--preview-dir` and `--changelog`.
 
 ### Staging Keel for Anchor Chain
 
-Pass the Keel runtime and Anchor Chain compatibility commits, the installed
-game directory, and a copy of Workshop item 3380210757 to the staging script.
+Run the [staging script in Crimean Tom](https://github.com/agm-114/crimean-tom/blob/main/scripts/stage-keel-for-anchor-chain.ps1)
+with the Keel and Anchor Chain compatibility commits, the installed game directory,
+and a copy of Workshop item 3380210757.
 
 ```powershell
 ./scripts/stage-keel-for-anchor-chain.ps1 -KeelRepository $keelRepo -KeelRef $keelCommit `
@@ -302,8 +273,8 @@ it previews the listing and leaves the package unchanged. Visibility is required
 valid values are `public`, `friends-only`, `private` and `unlisted`.
 
 ```powershell
-seapower-cli workshop-create --mod-dir 'C:/Mods/Amphibs' --visibility public --dependencies 3380210757 --tags 'Scripting,Land Unit,Armoured Vehicle'
-seapower-cli workshop-create --mod-dir 'C:/Mods/Amphibs' --visibility public --dependencies 3380210757 --tags 'Scripting,Land Unit,Armoured Vehicle' --confirm
+seapower-cli workshop-create --mod-dir 'C:/Mods/Amphibs' --visibility public --dependencies 3835527459 --tags 'Scripting,Land Unit,Armoured Vehicle'
+seapower-cli workshop-create --mod-dir 'C:/Mods/Amphibs' --visibility public --dependencies 3835527459 --tags 'Scripting,Land Unit,Armoured Vehicle' --confirm
 ```
 
 The name, description, thumbnail and compatibility come from the same package
@@ -633,9 +604,9 @@ Syntax references: [JSONPath](https://www.newtonsoft.com/json/help/html/SelectTo
 Use query files to keep longer expressions out of shell commands:
 
 ```powershell
-seapower-cli units --query-file docs/seapower-cli/queries/fleet-summary.yaml
-seapower-cli query --input units.json --query-file docs/seapower-cli/queries/fleet-summary.yaml --params '[10]' --take 5
-seapower-cli units --query-file docs/seapower-cli/queries/moving-units.jsonpath
+seapower-cli units --query-file queries/fleet-summary.yaml
+seapower-cli query --input units.json --query-file queries/fleet-summary.yaml --params '[10]' --take 5
+seapower-cli units --query-file queries/moving-units.jsonpath
 ```
 
 YAML and JSON query files use the same fields:

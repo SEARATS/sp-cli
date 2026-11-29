@@ -1,0 +1,6 @@
+[submodule "external/sp-controls"]
+	path = external/sp-controls
+	url = https://github.com/SEARATS/sp-controls.git
+[submodule "external/sp-internals"]
+	path = external/sp-internals
+	url = https://github.com/SEARATS/sp-internals.git
