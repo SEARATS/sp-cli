@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace SeaPower.Cli;
+namespace SpCli.Cli;
 
 internal class GameDiagnostics(CliCommand command)
 {

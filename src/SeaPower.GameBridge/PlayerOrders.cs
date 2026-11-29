@@ -4,7 +4,7 @@ using SeaPower;
 using SeapowerUI;
 using UnityEngine;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal enum WaypointDisposition { Applied, Unchanged, Rejected }
 internal enum SurfaceWeapon { Guns, Torpedoes, Missiles, BestAvailable }

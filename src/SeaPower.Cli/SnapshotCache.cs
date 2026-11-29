@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace SeaPower.Cli;
+namespace SpCli.Cli;
 
 internal class SnapshotCache(string path, string collection, FileStream gate) : IAsyncDisposable
 {

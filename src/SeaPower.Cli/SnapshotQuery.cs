@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 
-namespace SeaPower.Cli;
+namespace SpCli.Cli;
 
 internal record SnapshotQuery
 {

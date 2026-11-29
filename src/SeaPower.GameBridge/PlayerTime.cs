@@ -1,7 +1,7 @@
 using SeaPower;
 using SeaPower.RollingReplay;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal static class PlayerTime
 {

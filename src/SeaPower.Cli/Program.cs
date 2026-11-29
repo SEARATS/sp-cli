@@ -1,5 +1,5 @@
 using System.Text.Json;
-using SeaPower.Cli;
+using SpCli.Cli;
 
 if (args.Any(argument => argument is "--help" or "-h"))
 {

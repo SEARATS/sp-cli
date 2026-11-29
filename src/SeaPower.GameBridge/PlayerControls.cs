@@ -2,7 +2,7 @@ using System.Reflection;
 using Newtonsoft.Json.Linq;
 using SeaPower;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal static class PlayerControls
 {

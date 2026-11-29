@@ -4,7 +4,7 @@ using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 using YamlDotNet.Serialization;
 
-namespace SeaPower.Cli;
+namespace SpCli.Cli;
 
 internal static class SnapshotData
 {

@@ -3,7 +3,7 @@ using Noesis;
 using SeaPower;
 using SeapowerUI.ViewModels;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 [HarmonyPatch]
 internal static class PlayerBriefing

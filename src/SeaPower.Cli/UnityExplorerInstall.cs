@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace SeaPower.Cli;
+namespace SpCli.Cli;
 
 internal class UnityExplorerInstall(CliCommand command)
 {

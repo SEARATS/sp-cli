@@ -3,7 +3,7 @@ using HarmonyLib;
 using UnityEngine;
 using UI;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 public class GameBridge : MonoBehaviour
 {

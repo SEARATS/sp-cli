@@ -1,8 +1,9 @@
 using Noesis;
+using SeaPower;
 using SeapowerUI;
 using static UI.NativeUi;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 // Explicit developer command only. Callbacks change sample state, never the mission.
 internal static class UiGallery

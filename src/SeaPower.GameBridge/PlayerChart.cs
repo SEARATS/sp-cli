@@ -3,7 +3,7 @@ using Newtonsoft.Json.Linq;
 using SeaPower;
 using SeapowerUI.ViewModels;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal enum ChartMarkKind { Objective, ReferencePoint, SearchArea }
 

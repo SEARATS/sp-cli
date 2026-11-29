@@ -1,6 +1,6 @@
 using SeaPower;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal static class UnitSnapshot
 {

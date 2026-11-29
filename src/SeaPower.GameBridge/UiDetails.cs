@@ -1,7 +1,7 @@
 using System.Reflection;
 using Noesis;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal static class UiDetails
 {

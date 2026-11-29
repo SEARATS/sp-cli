@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SeaPower.Cli;
+namespace SpCli.Cli;
 
 internal record GameRequest(string Action)
 {

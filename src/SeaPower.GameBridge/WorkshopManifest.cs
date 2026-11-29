@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace SeaPower.Workshop;
+namespace SpCli.Workshop;
 
 // Shared with the CLI so invalid local targets fail before contacting the game.
 internal class WorkshopManifest

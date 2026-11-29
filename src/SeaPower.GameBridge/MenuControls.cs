@@ -8,7 +8,7 @@ using SP.Internals;
 using Campaign = SP.Internals.Generated.Seapower_Scripts.SeaPower_LinearCampaign;
 using GameSingleton = SP.Internals.Generated.Seapower_Scripts.SeaPower_Singleton_1;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal static class MenuControls
 {

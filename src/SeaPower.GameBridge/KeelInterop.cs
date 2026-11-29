@@ -3,7 +3,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using UnityEngine;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 // Optional integration: do not load Keel or require its DLL in non-Keel installs.
 internal static class KeelInterop

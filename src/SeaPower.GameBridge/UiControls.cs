@@ -1,6 +1,6 @@
 using Noesis;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal class UiControls
 {

@@ -3,7 +3,7 @@ using Newtonsoft.Json.Linq;
 using SeaPower;
 using SeapowerUI;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 // Also compiled into OODA so its player view works without the development bridge enabled.
 internal static class PlayerPicture

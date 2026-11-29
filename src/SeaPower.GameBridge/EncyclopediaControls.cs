@@ -2,7 +2,7 @@ using SeaPower;
 using SeapowerUI;
 using SeapowerUI.ViewModels;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal static class EncyclopediaControls
 {

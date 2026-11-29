@@ -1,7 +1,8 @@
-using SeaPower.Workshop;
+using SeaPower;
+using SpCli.Workshop;
 using Steamworks;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal class WorkshopControls : IDisposable
 {

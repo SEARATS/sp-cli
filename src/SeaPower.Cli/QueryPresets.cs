@@ -1,4 +1,4 @@
-namespace SeaPower.Cli;
+namespace SpCli.Cli;
 
 internal static class QueryPresets
 {

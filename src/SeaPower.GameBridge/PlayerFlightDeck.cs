@@ -2,7 +2,7 @@ using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using SeaPower;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal static partial class PlayerFlightDeck
 {

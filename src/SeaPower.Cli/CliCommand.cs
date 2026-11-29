@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace SeaPower.Cli;
+namespace SpCli.Cli;
 
 internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds, SnapshotQuery Query, string? Input)
 {
@@ -207,7 +207,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             throw new ArgumentException("--content-only cannot be combined with --preview-dir or --changelog.");
         string modDirectory = workshop ? Path.GetFullPath(Required("--mod-dir")) : "";
         string previewDirectory = options.ContainsKey("--preview-dir") ? Path.GetFullPath(Required("--preview-dir")) : "";
-        if (workshop) new SeaPower.Workshop.WorkshopManifest(modDirectory, action == "workshop-create").ContentFiles();
+        if (workshop) new SpCli.Workshop.WorkshopManifest(modDirectory, action == "workshop-create").ContentFiles();
         string visibility = action == "workshop-create" ? Required("--visibility").ToLowerInvariant() : "";
         if (action == "workshop-create" && visibility is not ("public" or "friends-only" or "private" or "unlisted"))
             throw new ArgumentException("--visibility must be public, friends-only, private or unlisted.");

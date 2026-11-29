@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6 game bridge and 0.2.1 CLI unreleased
+
+- Source consumers now import `SpCli.GameBridge`, `SpCli.Cli`, and
+  `SpCli.Workshop`. Existing installations keep the same plugin ID and command
+  queue.
+- Verified the Release build, game installation lookup, and query preset listing.
+
 ## 0.2.5 game bridge unreleased
 
 - Moved the bridge and CLI to `SEARATS/sp-cli` with their source history.

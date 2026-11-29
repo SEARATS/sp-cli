@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Globalization;
 using UnityEngine;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
 internal static partial class PlayerFlightDeck
 {

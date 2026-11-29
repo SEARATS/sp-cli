@@ -1,9 +1,9 @@
 using AnchorChain;
 using UnityEngine;
 
-namespace SeaPower.GameBridge;
+namespace SpCli.GameBridge;
 
-[ACPlugin("crimean-tom.game-bridge", "Sea Power Game Bridge", "0.2.5")]
+[ACPlugin("crimean-tom.game-bridge", "Sea Power Game Bridge", "0.2.6")]
 public class Plugin : IAnchorChainMod
 {
     public void TriggerEntryPoint()
