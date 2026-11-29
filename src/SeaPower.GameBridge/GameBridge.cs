@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using HarmonyLib;
 using UnityEngine;
 using UI;
 
@@ -12,17 +13,25 @@ public class GameBridge : MonoBehaviour
     private readonly string session = Guid.NewGuid().ToString("N");
     private readonly string directory = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "SeaPowerGameBridge");
     private float nextPoll;
+    private bool ready;
 
-    private void Awake()
+    private System.Collections.IEnumerator Start()
     {
+        // Patching the briefing constructor runs its Noesis dependency-property initializer.
+        while (!UnityEngine.Object.FindObjectsByType<NoesisView>(FindObjectsSortMode.None).Any(view => view.Content != null))
+            yield return new WaitForSecondsRealtime(0.1f);
+        Harmony harmony = new("crimean-tom.game-bridge");
+        harmony.CreateClassProcessor(typeof(PlayerBriefing)).Patch();
+        harmony.CreateClassProcessor(typeof(PlayerCombat)).Patch();
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "details", "screenshot", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel" } }));
+        ready = true;
         Debug.Log("[Sea Power Game Bridge] Enabled local command queue. Development use only.");
     }
 
     private void Update()
     {
-        if (Time.realtimeSinceStartup < nextPoll) return;
+        if (!ready || Time.realtimeSinceStartup < nextPoll) return;
         nextPoll = Time.realtimeSinceStartup + 0.1f;
         workshop.Tick();
         string request = Path.Combine(directory, "request.json");

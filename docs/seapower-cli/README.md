@@ -1,5 +1,14 @@
 # Sea Power CLI
 
+## 0.2.4 game bridge unreleased
+
+Keel can start the bridge during loading. The bridge waits for the first live
+Noesis view before installing its briefing and combat hooks. Enable Sea Power
+Game Bridge in the game's mod list and keep its local `enabled.txt` marker.
+Verified on Sea Power `0.9.3-261116` with Keel `0.8.2` by opening the stock
+Spruance VLS in the encyclopedia, closing its reference card through the CLI,
+and capturing the rendered ship.
+
 ## 0.2.3 game bridge unreleased
 
 - The game bridge checks for an active campaign through a generated native singleton binding.
