@@ -709,6 +709,22 @@ the first inspection. It does not detect occlusion by another window. Virtualize
 entries can require scrolling, and the map or 3D scene can require computer use.
 Screenshots remain necessary for layout, clipping and actual tooltip visibility.
 
+## Recording a mission
+
+With the 3D view open and the simulation running at 1×, frame a shot relative to a ship and record it:
+
+```powershell
+seapower-cli camera --ship Taskforce1Vessel1 --right 48 --up 11 --forward 33 --yaw 32 --pitch 13 --distance 132 --fov 44
+seapower-cli record --output underway.mp4 --seconds 180 --fps 24
+seapower-cli camera-reset
+```
+
+The camera follows the mission INI’s unit key. Right, up and forward locate the point to look at in metres from the ship’s origin. Distance is measured from that point. Yaw is relative to the ship’s heading. Positive pitch looks down. You can change the framing while recording.
+
+Recording exports a silent H.264 MP4 at mission speed. The HUD is hidden during capture and restored afterward. Use `--show-hud` for UI demos. Run `record-stop` from another terminal to finish early, or add `--until-log 'Hose stowed'` to finish when a new matching line appears in Player.log. `--seconds` caps the take even if the event never occurs. The result reports the duration and whether the log event matched.
+
+Install FFmpeg with libx264 on PATH and choose a new output filename. The bridge temporarily stores JPEGs in `%LOCALAPPDATA%/SeaPowerGameBridge/recordings`. Long takes need free disk space. The CLI removes frames after encoding and reports their location if encoding fails.
+
 ## Code boundaries
 
 `SeaPower.Cli` contains the CLI parser, async file transport, wait conditions,

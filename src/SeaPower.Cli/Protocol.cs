@@ -24,6 +24,16 @@ internal record GameRequest(string Action)
     public string Visibility { get; init; } = "";
     public ulong[] Dependencies { get; init; } = [];
     public string[] Tags { get; init; } = [];
+    public float Right { get; init; }
+    public float Up { get; init; }
+    public float Forward { get; init; }
+    public float Pitch { get; init; }
+    public float Yaw { get; init; }
+    public float Distance { get; init; }
+    public float Fov { get; init; }
+    public int Fps { get; init; }
+    public int Duration { get; init; }
+    public bool ShowHud { get; init; }
     public float Speed { get; init; } = 1;
     public float Value { get; init; }
 }

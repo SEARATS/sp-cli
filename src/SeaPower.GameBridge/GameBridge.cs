@@ -12,6 +12,8 @@ public class GameBridge : MonoBehaviour
     private readonly WorkshopControls workshop = new();
     private readonly string session = Guid.NewGuid().ToString("N");
     private readonly string directory = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "SeaPowerGameBridge");
+    private FilmCamera filmCamera = null!;
+    private FilmCapture filmCapture = null!;
     private float nextPoll;
     private bool ready;
 
@@ -24,7 +26,9 @@ public class GameBridge : MonoBehaviour
         harmony.CreateClassProcessor(typeof(PlayerBriefing)).Patch();
         harmony.CreateClassProcessor(typeof(PlayerCombat)).Patch();
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "details", "screenshot", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel" } }));
+        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "details", "screenshot", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel", "film" } }));
+        filmCamera = gameObject.AddComponent<FilmCamera>();
+        filmCapture = gameObject.AddComponent<FilmCapture>();
         ready = true;
         Debug.Log("[Sea Power Game Bridge] Enabled local command queue. Development use only.");
     }
@@ -48,6 +52,10 @@ public class GameBridge : MonoBehaviour
             if (command.Session != session || command.Expires < DateTime.UtcNow)
                 throw new InvalidOperationException("Expired request or stale game session. Inspect again.");
             if (command.Action is "workshop-update" or "workshop-create" or "workshop-status") Reply(command, workshop.Execute(command));
+            else if (command.Action == "camera") Reply(command, filmCamera.Follow(command));
+            else if (command.Action == "camera-reset") { filmCamera.Release(); Reply(command, new { ok = true }); }
+            else if (command.Action == "record") Reply(command, filmCapture.Begin(command, directory));
+            else if (command.Action == "record-stop") Reply(command, filmCapture.Stop(command.Text));
             else if (command.Action == "screenshot") StartCoroutine(Capture(command));
             else
             {
@@ -129,6 +137,16 @@ internal class GameCommand
     public string Visibility { get; set; } = "";
     public ulong[] Dependencies { get; set; } = [];
     public string[] Tags { get; set; } = [];
+    public float Right { get; set; }
+    public float Up { get; set; }
+    public float Forward { get; set; }
+    public float Pitch { get; set; }
+    public float Yaw { get; set; }
+    public float Distance { get; set; }
+    public float Fov { get; set; }
+    public int Fps { get; set; }
+    public int Duration { get; set; }
+    public bool ShowHud { get; set; }
     public float Speed { get; set; } = 1;
     public float Value { get; set; }
 }

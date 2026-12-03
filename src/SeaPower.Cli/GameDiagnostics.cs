@@ -10,7 +10,8 @@ internal class GameDiagnostics(CliCommand command)
     internal static string ResolveDirectory(string? directory) => Path.GetFullPath(directory
         ?? Environment.GetEnvironmentVariable("SEA_POWER_DIR")
         ?? @"C:\Program Files (x86)\Steam\steamapps\common\Sea Power");
-    private readonly string playerLog = Path.GetFullPath(command.LogFile ?? Path.Combine(
+    private readonly string playerLog = ResolvePlayerLog(command.LogFile);
+    internal static string ResolvePlayerLog(string? file) => Path.GetFullPath(file ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", "Triassic Games", "Sea Power", "Player.log"));
     private string Executable => Path.Combine(directory, "Sea Power.exe");
     private string BepInExLog => Path.Combine(directory, "BepInEx", "LogOutput.log");
@@ -106,7 +107,7 @@ internal class GameDiagnostics(CliCommand command)
         return new { path, exists = file.Exists, lastWriteUtc = file.Exists ? (DateTime?)file.LastWriteTimeUtc : null };
     }
 
-    private static StreamReader OpenLog(string path) => new(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+    internal static StreamReader OpenLog(string path) => new(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
 
     private static async Task<string> ReadLogAsync(string path, CancellationToken cancellation)
     {
