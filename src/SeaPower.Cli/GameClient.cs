@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace SpCli.Cli;
 
-internal class GameClient
+internal partial class GameClient
 {
     private readonly string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SeaPowerGameBridge");
     private string? session;
@@ -47,12 +47,14 @@ internal class GameClient
     {
         requiredCapability = command.Request.Action switch
         {
+            "camera" or "camera-reset" or "record" or "record-stop" => "film",
             "workshop-create" or "double-click" or "keel" => command.Request.Action,
             "workshop-update" when command.Request.ContentOnly => "workshop-content-only",
             "workshop-update" when command.Request.PreviewDirectory.Length > 0 => "workshop-preview-images",
             "workshop-update" or "workshop-status" => "workshop-update",
             "player-view" or "player-waypoint" or "player-standing-orders" or "ooda-status" => command.Request.Action, _ => null,
         };
+        if (command.Request.Action == "record") return await RecordAsync(command, cancellation);
         if (command.Request.Action is "workshop-update" or "workshop-create") return await UploadWorkshopAsync(command.Request, cancellation);
         if (command.Request.Action == "load-scenario") return await SubmitScenarioAsync(command.Request, cancellation);
         if (command.Request.Action == "encyclopedia") return await OpenEncyclopediaAsync(command.Request, cancellation);

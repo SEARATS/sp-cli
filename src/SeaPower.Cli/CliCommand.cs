@@ -5,6 +5,8 @@ namespace SpCli.Cli;
 
 internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds, SnapshotQuery Query, string? Input)
 {
+    internal string? UntilLog { get; init; }
+    internal string? VideoOutput { get; init; }
     internal string? GameDirectory { get; init; }
     internal string? LogFile { get; init; }
     internal string? RequirePattern { get; init; }
@@ -15,6 +17,10 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
 
         seapower-cli inspect
         seapower-cli screenshot
+        seapower-cli camera --ship MISSION_KEY [--right M --up M --forward M --yaw DEG --pitch DEG --distance M --fov DEG]
+        seapower-cli camera-reset
+        seapower-cli record --output FILE.mp4 [--seconds 60 --fps 24 --show-hud] [--until-log REGEX] [--log-file PATH]
+        seapower-cli record-stop
         seapower-cli ui-gallery --confirm
         seapower-cli set-value --snapshot TOKEN --id ID --value 50
         seapower-cli details --snapshot TOKEN --id ID [--depth 8]
@@ -124,6 +130,9 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         string[] actionOptions = action switch
         {
             "inspect" or "update" or "units" or "units-update" or "ooda-status" or "status" or "screenshot" or "pause" or "resume" or "presets" => [],
+            "camera" => ["--ship", "--right", "--up", "--forward", "--yaw", "--pitch", "--distance", "--fov"],
+            "record" => ["--output", "--seconds", "--fps", "--show-hud", "--until-log", "--log-file"],
+            "record-stop" or "camera-reset" => [],
             "player-view" => ["--ship"],
             "player-waypoint" => ["--ship", "--latitude", "--longitude", "--confirm"],
             "player-standing-orders" => ["--target", "--setting", "--value", "--confirm"],
@@ -171,7 +180,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             else
             {
                 if (!allowed.Contains(key)) throw new ArgumentException($"Unknown option '{key}' for {action}.");
-                if (key is "--confirm" or "--content-only" or "--json" or "--distinct" or "--count") value = "true";
+                if (key is "--show-hud" or "--confirm" or "--content-only" or "--json" or "--distinct" or "--count") value = "true";
                 else if (++index < args.Length && !args[index].StartsWith("--")) value = args[index];
                 else throw new ArgumentException($"{key} requires a value.");
             }
@@ -247,7 +256,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             "set-text" or "wait-for" => Required("--text", action == "set-text"),
             "unity-explorer" or "keel" => operation,
             "workshop-status" => options.GetValueOrDefault("--operation") ?? "",
-            "player-waypoint" => Required("--ship"),
+            "camera" or "player-waypoint" => Required("--ship"),
             "player-view" => options.ContainsKey("--ship") ? Required("--ship") : "",
             "player-standing-orders" => changeStandingOrder || options.ContainsKey("--target") ? Required("--target") : "",
             "load-scenario" => scenario!, "menu" => page, "encyclopedia" => Required("--unit"), _ => "",
@@ -265,11 +274,17 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             "workshop-update" or "workshop-create" => 600,
             "wait-sim" => Math.Clamp(seconds * 2, 30, 86400),
             "advance-sim" => Math.Clamp((int)Math.Ceiling(2 * seconds / (double)speed), 30, 86400),
+            "record" => Math.Clamp(seconds * 5 + 120, 120, 86400),
             "wait-for" => 10, "encyclopedia" or "unity-explorer" => 120,
             "launch" => scenario == null ? 60 : 120, _ => 12,
         };
         return new(new(action)
         {
+            Right = Scalar("--right", 0, -100000, 100000), Up = Scalar("--up", 10, -100000, 100000),
+            Forward = Scalar("--forward", 0, -100000, 100000), Yaw = Scalar("--yaw", 30, -360, 360),
+            Pitch = Scalar("--pitch", 12, -89, 89), Distance = Scalar("--distance", 120, 1, 100000),
+            Fov = Scalar("--fov", 42, 5, 120), Fps = Number("--fps", 24, 1, 60),
+            Duration = action == "record" ? Number("--seconds", 60, 1, 3600) : 0, ShowHud = options.ContainsKey("--show-hud"),
             Snapshot = snapshot, Id = Number("--id", 0, 1, int.MaxValue),
             Depth = Number("--depth", 8, 0, 32),
             Index = action == "encyclopedia" ? Number("--variant", 0, 0, int.MaxValue) : Number("--index", -1, 0, int.MaxValue),
@@ -282,6 +297,8 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             Longitude = action == "player-waypoint" ? Coordinate("--longitude", 180) : null,
         }, seconds, Number("--timeout", defaultTimeout, 1, 86400), query, input)
         {
+            UntilLog = options.ContainsKey("--until-log") ? Required("--until-log") : null,
+            VideoOutput = action == "record" ? Path.GetFullPath(Required("--output")) : null,
             GameDirectory = options.ContainsKey("--game-dir") ? Required("--game-dir") : null,
             LogFile = options.ContainsKey("--log-file") ? Required("--log-file") : null,
             RequirePattern = pattern, Scenario = scenario, TailLines = Number("--tail", 200, 1, 5000),
@@ -289,6 +306,10 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
 
         string Required(string key, bool allowEmpty = false) => options.TryGetValue(key, out string? value) && (allowEmpty || !string.IsNullOrWhiteSpace(value))
             ? value : throw new ArgumentException($"{action} requires {key}.");
+
+        float Scalar(string key, float fallback, float min, float max) => !options.ContainsKey(key) ? fallback
+            : float.TryParse(Required(key), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value >= min && value <= max
+                ? value : throw new ArgumentException($"{key} must be between {min} and {max}.");
 
         double Coordinate(string key, double max) => double.TryParse(Required(key), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
             && double.IsFinite(value) && Math.Abs(value) <= max ? value : throw new ArgumentException($"{key} must be between {-max} and {max}.");

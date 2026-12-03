@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7 game bridge and 0.2.2 CLI unreleased
+
+- Follow a mission unit with a ship-relative camera. Record the game at 1× to an MP4 with an optional HUD. Finish after a duration, a matching log event, or a stop command.
+- Verified on Sea Power 0.9.3-261116 with a moving Sacramento and Spruance. Checked a full payout and breakaway, camera reset, fixed-duration export, early stop, stale log exclusion and existing-file protection.
+
 ## 0.2.6 game bridge and 0.2.1 CLI unreleased
 
 - Source consumers now import `SpCli.GameBridge`, `SpCli.Cli`, and
