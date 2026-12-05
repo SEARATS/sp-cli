@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.8 game bridge and 0.2.3 CLI unreleased
+## Game Bridge 0.2.8 and CLI 0.2.3 | 2026-12-05
 
 - Save a full-resolution PNG or JPEG with `screenshot --output`. Add `--hide-hud` in a mission to hide the HUD for the captured frame. The command also works while paused and refuses to overwrite an existing file.
 - `wait-control --where` returns the first UI snapshot containing matching controls, including the IDs needed to act on them.
