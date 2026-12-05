@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.8 game bridge and 0.2.3 CLI unreleased
+
+- Save a full-resolution PNG or JPEG with `screenshot --output`. Add `--hide-hud` in a mission to hide the HUD for the captured frame. The command also works while paused and refuses to overwrite an existing file.
+- `wait-control --where` returns the first UI snapshot containing matching controls, including the IDs needed to act on them.
+
 ## 0.2.7 game bridge and 0.2.2 CLI unreleased
 
 - Follow a mission unit with a ship-relative camera. Record the game at 1× to an MP4 with an optional HUD. Finish after a duration, a matching log event, or a stop command.

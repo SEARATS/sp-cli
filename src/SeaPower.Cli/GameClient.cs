@@ -47,6 +47,7 @@ internal partial class GameClient
     {
         requiredCapability = command.Request.Action switch
         {
+            "screenshot" when command.Request.HideHud || command.Request.Text == "jpeg" => "still-capture",
             "camera" or "camera-reset" or "record" or "record-stop" => "film",
             "workshop-create" or "double-click" or "keel" => command.Request.Action,
             "workshop-update" when command.Request.ContentOnly => "workshop-content-only",
@@ -54,6 +55,26 @@ internal partial class GameClient
             "workshop-update" or "workshop-status" => "workshop-update",
             "player-view" or "player-waypoint" or "player-standing-orders" or "ooda-status" => command.Request.Action, _ => null,
         };
+        if (command.Request.Action == "screenshot" && command.ScreenshotOutput is { } output)
+        {
+            if (File.Exists(output)) throw new IOException($"Output file already exists: {output}");
+            Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+            var result = System.Text.Json.Nodes.JsonNode.Parse((await SendAsync(command.Request, cancellation)).GetRawText())!.AsObject();
+            string frame = result["path"]!.GetValue<string>();
+            try { File.Move(frame, output); }
+            finally { DeleteOwnFile(frame); }
+            result["path"] = output;
+            return JsonSerializer.SerializeToElement(result);
+        }
+        if (command.Request.Action == "wait-control")
+        {
+            while (true)
+            {
+                JsonElement snapshot = command.Query.Apply(await SendAsync(new("inspect"), cancellation));
+                if (snapshot.GetProperty("results").GetArrayLength() > 0) return snapshot;
+                await Task.Delay(250, cancellation);
+            }
+        }
         if (command.Request.Action == "record") return await RecordAsync(command, cancellation);
         if (command.Request.Action is "workshop-update" or "workshop-create") return await UploadWorkshopAsync(command.Request, cancellation);
         if (command.Request.Action == "load-scenario") return await SubmitScenarioAsync(command.Request, cancellation);
