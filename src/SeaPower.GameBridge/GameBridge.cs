@@ -2,6 +2,7 @@ using Newtonsoft.Json;
 using HarmonyLib;
 using UnityEngine;
 using UI;
+using SeapowerUI.ViewModels;
 
 namespace SpCli.GameBridge;
 
@@ -26,7 +27,7 @@ public class GameBridge : MonoBehaviour
         harmony.CreateClassProcessor(typeof(PlayerBriefing)).Patch();
         harmony.CreateClassProcessor(typeof(PlayerCombat)).Patch();
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "details", "screenshot", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel", "film" } }));
+        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "details", "screenshot", "still-capture", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel", "film" } }));
         filmCamera = gameObject.AddComponent<FilmCamera>();
         filmCapture = gameObject.AddComponent<FilmCapture>();
         ready = true;
@@ -86,7 +87,18 @@ public class GameBridge : MonoBehaviour
 
     private System.Collections.IEnumerator Capture(GameCommand command)
     {
-        yield return new WaitForEndOfFrame();
+        bool restoreHud = command.HideHud && PlayerTime.Available && MainGameViewModel.GetHudVisible();
+        try
+        {
+            if (restoreHud) MainGameViewModel.SetHudVisible(false);
+            yield return new WaitForEndOfFrame();
+            WriteScreenshot(command);
+        }
+        finally { if (restoreHud) MainGameViewModel.SetHudVisible(true); }
+    }
+
+    private void WriteScreenshot(GameCommand command)
+    {
         Texture2D? texture = null;
         try
         {
@@ -95,8 +107,9 @@ public class GameBridge : MonoBehaviour
             if (texture == null) throw new InvalidOperationException("The game has no rendered frame to capture.");
             string folder = Path.Combine(directory, "screenshots");
             Directory.CreateDirectory(folder);
-            string path = Path.Combine(folder, command.Request + ".png");
-            File.WriteAllBytes(path, texture.EncodeToPNG());
+            bool jpeg = command.Text == "jpeg";
+            string path = Path.Combine(folder, command.Request + (jpeg ? ".jpg" : ".png"));
+            File.WriteAllBytes(path, jpeg ? texture.EncodeToJPG(96) : texture.EncodeToPNG());
             Reply(command, new { ok = true, action = "screenshot", path, width = texture.width,
                 height = texture.height, capturedUtc = DateTime.UtcNow, time = TimeControls.Read(), keel = KeelInterop.Read() });
         }
@@ -146,6 +159,7 @@ internal class GameCommand
     public float Fov { get; set; }
     public int Fps { get; set; }
     public int Duration { get; set; }
+    public bool HideHud { get; set; }
     public bool ShowHud { get; set; }
     public float Speed { get; set; } = 1;
     public float Value { get; set; }

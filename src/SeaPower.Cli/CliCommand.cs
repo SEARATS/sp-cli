@@ -6,6 +6,7 @@ namespace SpCli.Cli;
 internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds, SnapshotQuery Query, string? Input)
 {
     internal string? UntilLog { get; init; }
+    internal string? ScreenshotOutput { get; init; }
     internal string? VideoOutput { get; init; }
     internal string? GameDirectory { get; init; }
     internal string? LogFile { get; init; }
@@ -16,7 +17,8 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         Sea Power CLI
 
         seapower-cli inspect
-        seapower-cli screenshot
+        seapower-cli screenshot [--output FILE.png|FILE.jpg] [--hide-hud]
+        seapower-cli wait-control --where EXPRESSION [--timeout SECONDS]
         seapower-cli camera --ship MISSION_KEY [--right M --up M --forward M --yaw DEG --pitch DEG --distance M --fov DEG]
         seapower-cli camera-reset
         seapower-cli record --output FILE.mp4 [--seconds 60 --fps 24 --show-hud] [--until-log REGEX] [--log-file PATH]
@@ -129,7 +131,9 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         if (action == "speed") action = "set-speed";
         string[] actionOptions = action switch
         {
-            "inspect" or "update" or "units" or "units-update" or "ooda-status" or "status" or "screenshot" or "pause" or "resume" or "presets" => [],
+            "inspect" or "update" or "units" or "units-update" or "ooda-status" or "status" or "pause" or "resume" or "presets" => [],
+            "screenshot" => ["--output", "--hide-hud"],
+            "wait-control" => ["--where", "--params"],
             "camera" => ["--ship", "--right", "--up", "--forward", "--yaw", "--pitch", "--distance", "--fov"],
             "record" => ["--output", "--seconds", "--fps", "--show-hud", "--until-log", "--log-file"],
             "record-stop" or "camera-reset" => [],
@@ -180,7 +184,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             else
             {
                 if (!allowed.Contains(key)) throw new ArgumentException($"Unknown option '{key}' for {action}.");
-                if (key is "--show-hud" or "--confirm" or "--content-only" or "--json" or "--distinct" or "--count") value = "true";
+                if (key is "--hide-hud" or "--show-hud" or "--confirm" or "--content-only" or "--json" or "--distinct" or "--count") value = "true";
                 else if (++index < args.Length && !args[index].StartsWith("--")) value = args[index];
                 else throw new ArgumentException($"{key} requires a value.");
             }
@@ -205,6 +209,12 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         query.Validate();
         if (action == "query" && !query.Active) throw new ArgumentException("query requires --query or a Dynamic LINQ option.");
         string? input = action == "query" ? Required("--input") : null;
+        if (action == "wait-control") Required("--where");
+        string? screenshotOutput = action == "screenshot" && options.ContainsKey("--output")
+            ? Path.GetFullPath(Required("--output")) : null;
+        string extension = Path.GetExtension(screenshotOutput)?.ToLowerInvariant() ?? "";
+        if (screenshotOutput != null && extension is not (".png" or ".jpg" or ".jpeg"))
+            throw new ArgumentException("--output requires a PNG or JPEG filename.");
         bool advance = action == "advance-sim";
         if (advance) Required("--minutes");
         int seconds = advance ? 60 * Number("--minutes", 0, 1, 1440) : Number("--seconds", 60, 1, 86400);
@@ -253,6 +263,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         if (controlAction) Required("--id");
         string text = action switch
         {
+            "screenshot" when extension is ".jpg" or ".jpeg" => "jpeg",
             "set-text" or "wait-for" => Required("--text", action == "set-text"),
             "unity-explorer" or "keel" => operation,
             "workshop-status" => options.GetValueOrDefault("--operation") ?? "",
@@ -285,6 +296,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             Pitch = Scalar("--pitch", 12, -89, 89), Distance = Scalar("--distance", 120, 1, 100000),
             Fov = Scalar("--fov", 42, 5, 120), Fps = Number("--fps", 24, 1, 60),
             Duration = action == "record" ? Number("--seconds", 60, 1, 3600) : 0, ShowHud = options.ContainsKey("--show-hud"),
+            HideHud = options.ContainsKey("--hide-hud"),
             Snapshot = snapshot, Id = Number("--id", 0, 1, int.MaxValue),
             Depth = Number("--depth", 8, 0, 32),
             Index = action == "encyclopedia" ? Number("--variant", 0, 0, int.MaxValue) : Number("--index", -1, 0, int.MaxValue),
@@ -297,6 +309,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             Longitude = action == "player-waypoint" ? Coordinate("--longitude", 180) : null,
         }, seconds, Number("--timeout", defaultTimeout, 1, 86400), query, input)
         {
+            ScreenshotOutput = screenshotOutput,
             UntilLog = options.ContainsKey("--until-log") ? Required("--until-log") : null,
             VideoOutput = action == "record" ? Path.GetFullPath(Required("--output")) : null,
             GameDirectory = options.ContainsKey("--game-dir") ? Required("--game-dir") : null,

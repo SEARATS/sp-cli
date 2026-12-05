@@ -58,6 +58,8 @@ path is now `%LOCALAPPDATA%/SeaPowerGameBridge`; the old bridge cannot serve it.
 ```text
 seapower-cli inspect
 seapower-cli screenshot
+seapower-cli screenshot --output gallery/deck.jpg --hide-hud
+seapower-cli wait-control --where 'Name == "SupplyInventory"' --timeout 20
 seapower-cli details --snapshot TOKEN --id ID --depth 8
 seapower-cli update
 seapower-cli units
