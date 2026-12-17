@@ -1,5 +1,11 @@
 # Changelog
 
+## Game Bridge 0.2.9 and CLI 0.2.4 | 2026-12-16
+
+- Preview a screenshot plan with bake-screenshots --ini FILE.ini. Add --output DIRECTORY --confirm to bake named Encyclopedia views using the framing and aspect ratio in the INI.
+- Portable editor hosts can prepare a starting workspace, keep installed extensions across launches and inspect a local editor bundle.
+- The Workshop package contains the game bridge. Download the Windows CLI separately from GitHub. To opt in, create an empty enabled.txt beside the bridge DLL and restart Sea Power.
+
 ## Game Bridge 0.2.8 and CLI 0.2.3 | 2026-12-05
 
 - Save a full-resolution PNG or JPEG with `screenshot --output`. Add `--hide-hud` in a mission to hide the HUD for the captured frame. The command also works while paused and refuses to overwrite an existing file.
