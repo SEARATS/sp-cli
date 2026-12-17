@@ -40,6 +40,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         seapower-cli presets
         seapower-cli status [--format yaml|json]
         seapower-cli keel [status|report|open|close]
+        seapower-cli editor-status --mod-dir PATH
         seapower-cli game-status [--game-dir PATH] [--log-file PATH]
         seapower-cli workshop-update --mod-dir PATH [--content-only] [--preview-dir PATH] [--changelog TEXT] [--confirm] [--timeout 600]
         seapower-cli workshop-create --mod-dir PATH --visibility public|friends-only|private|unlisted [--dependencies IDS] [--tags TAGS] [--confirm]
@@ -140,6 +141,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             "player-view" => ["--ship"],
             "player-waypoint" => ["--ship", "--latitude", "--longitude", "--confirm"],
             "player-standing-orders" => ["--target", "--setting", "--value", "--confirm"],
+            "editor-status" => ["--mod-dir"],
             "game-status" => ["--game-dir", "--log-file"],
             "workshop-update" => ["--mod-dir", "--preview-dir", "--changelog", "--content-only", "--confirm"],
             "workshop-create" => ["--mod-dir", "--visibility", "--dependencies", "--tags", "--changelog", "--confirm"],
@@ -224,7 +226,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         bool contentOnly = options.ContainsKey("--content-only");
         if (contentOnly && (options.ContainsKey("--preview-dir") || options.ContainsKey("--changelog")))
             throw new ArgumentException("--content-only cannot be combined with --preview-dir or --changelog.");
-        string modDirectory = workshop ? Path.GetFullPath(Required("--mod-dir")) : "";
+        string modDirectory = workshop || action == "editor-status" ? Path.GetFullPath(Required("--mod-dir")) : "";
         string previewDirectory = options.ContainsKey("--preview-dir") ? Path.GetFullPath(Required("--preview-dir")) : "";
         if (workshop) new SpCli.Workshop.WorkshopManifest(modDirectory, action == "workshop-create").ContentFiles();
         string visibility = action == "workshop-create" ? Required("--visibility").ToLowerInvariant() : "";
