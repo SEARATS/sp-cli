@@ -47,7 +47,7 @@ internal partial class GameClient
     {
         if (command.ScreenshotIni != null)
         {
-            requiredCapability = "encyclopedia-shot";
+            requiredCapability = "framed-shot";
             return await ScreenshotBake.RunAsync(command, directory, OpenEncyclopediaAsync, SendAsync, cancellation);
         }
         requiredCapability = command.Request.Action switch

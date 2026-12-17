@@ -6,12 +6,19 @@ namespace SpCli.Cli;
 
 internal sealed record ScreenshotView(string Name, string Unit = "", int Variant = 0, float Yaw = 35,
     float Pitch = 12, float Distance = 300, float Fov = 42, float Right = 0, float Up = 10,
-    float Forward = 0, int SettleFrames = 12, bool ShowHud = false)
+    float Forward = 0, int SettleFrames = 12, bool ShowHud = false, string Frame = "16:10")
 {
+    internal static float Aspect(string frame)
+    {
+        if (!Regex.IsMatch(frame, @"^[0-9]{1,5}:[0-9]{1,5}$")) return 0;
+        var parts = frame.Split(':');
+        return float.Parse(parts[0], CultureInfo.InvariantCulture) / float.Parse(parts[1], CultureInfo.InvariantCulture);
+    }
+
     internal GameRequest Request() => new("encyclopedia-shot")
     {
         Text = Unit, Index = Variant, Confirm = true, Yaw = Yaw, Pitch = Pitch, Distance = Distance,
-        Fov = Fov, Right = Right, Up = Up, Forward = Forward, SettleFrames = SettleFrames, ShowHud = ShowHud
+        FrameAspect = Aspect(Frame), Fov = Fov, Right = Right, Up = Up, Forward = Forward, SettleFrames = SettleFrames, ShowHud = ShowHud
     };
 }
 
@@ -85,6 +92,8 @@ internal static class ScreenshotBake
                 "pitch" => current with { Pitch = Scalar(-89, 89) },
                 "distance" => current with { Distance = Scalar(1, 100000) },
                 "fov" => current with { Fov = Scalar(5, 120) },
+                "frame" => current with { Frame = ScreenshotView.Aspect(value) is >= 0.25f and <= 4f
+                    ? value : throw Invalid("Use Frame=width:height with a ratio from 1:4 to 4:1.") },
                 "right" => current with { Right = Scalar(-100000, 100000) },
                 "up" => current with { Up = Scalar(-100000, 100000) },
                 "forward" => current with { Forward = Scalar(-100000, 100000) },

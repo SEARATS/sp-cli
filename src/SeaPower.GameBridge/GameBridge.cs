@@ -28,7 +28,7 @@ public class GameBridge : MonoBehaviour
         harmony.CreateClassProcessor(typeof(PlayerBriefing)).Patch();
         harmony.CreateClassProcessor(typeof(PlayerCombat)).Patch();
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "encyclopedia-shot", "details", "screenshot", "still-capture", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel", "film" } }));
+        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "encyclopedia-shot", "framed-shot", "details", "screenshot", "still-capture", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel", "film" } }));
         shot = gameObject.AddComponent<EncyclopediaShot>();
         filmCamera = gameObject.AddComponent<FilmCamera>();
         filmCapture = gameObject.AddComponent<FilmCapture>();
@@ -110,7 +110,19 @@ public class GameBridge : MonoBehaviour
         try
         {
             if (command.Expires < DateTime.UtcNow) throw new TimeoutException("Screenshot request expired before a frame rendered.");
-            texture = ScreenCapture.CaptureScreenshotAsTexture();
+            if (command.Action == "encyclopedia-shot" && command.FrameAspect > 0)
+            {
+                var frame = ShotFrame.Fit(Screen.width, Screen.height, command.FrameAspect, command.Fov);
+                texture = new Texture2D(frame.Width, frame.Height, TextureFormat.RGB24, false);
+                var previous = RenderTexture.active;
+                try
+                {
+                    RenderTexture.active = null;
+                    texture.ReadPixels(new Rect(frame.X, frame.Y, frame.Width, frame.Height), 0, 0, false);
+                }
+                finally { RenderTexture.active = previous; }
+            }
+            else texture = ScreenCapture.CaptureScreenshotAsTexture();
             if (texture == null) throw new InvalidOperationException("The game has no rendered frame to capture.");
             string folder = Path.Combine(directory, "screenshots");
             Directory.CreateDirectory(folder);
@@ -169,6 +181,7 @@ internal class GameCommand
     public bool HideHud { get; set; }
     public bool ShowHud { get; set; }
     public int SettleFrames { get; set; }
+    public float FrameAspect { get; set; }
     public float Speed { get; set; } = 1;
     public float Value { get; set; }
 }

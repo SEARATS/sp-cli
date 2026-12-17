@@ -73,7 +73,8 @@ internal sealed class EncyclopediaShot : MonoBehaviour
             }
             FilmCamera.Frame(camera, unit, new Vector3(request.Right, request.Up, request.Forward),
                 request.Yaw, request.Pitch, Utils.heightInMeterToUnity(request.Distance));
-            SetFov(request.Fov);
+            SetFov(request.FrameAspect == 0 ? request.Fov :
+                ShotFrame.Fit(Screen.width, Screen.height, request.FrameAspect, request.Fov).VerticalFov);
         }
         catch (Exception e) { Restore(); reply(request, new { error = e.Message }); }
     }
