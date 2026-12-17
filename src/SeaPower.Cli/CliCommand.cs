@@ -45,6 +45,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         seapower-cli keel [status|report|open|close]
         seapower-cli editor-status --mod-dir PATH
         seapower-cli game-status [--game-dir PATH] [--log-file PATH]
+        seapower-cli workshop-update --mod-dir PATH --add-dependencies-only IDS [--confirm]
         seapower-cli workshop-update --mod-dir PATH [--content-only] [--preview-dir PATH] [--changelog TEXT] [--confirm] [--timeout 600]
         seapower-cli workshop-create --mod-dir PATH --visibility public|friends-only|private|unlisted [--dependencies IDS] [--tags TAGS] [--confirm]
         seapower-cli workshop-status [--operation TOKEN]
@@ -118,7 +119,8 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         --content-only replaces only the packaged directory and preserves the listing fields and images.
         It verifies the app and title. Steam authorizes the update. Workshop/Title can pin the old title for an intentional rename.
         --preview-dir adds gallery images and replaces images with matching filenames.
-        It never creates an item or changes tags, visibility or dependencies.
+        Updates never create an item or change tags or visibility.
+        Use --add-dependencies-only with comma-separated IDs to add required items without uploading files or changing the listing.
         workshop-create previews a new listing; --confirm creates it and uploads the package.
         It requires explicit visibility and refuses existing URLs or pending creations.
         Dependencies are comma-separated Workshop IDs; tags are comma-separated names.
@@ -147,7 +149,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             "player-standing-orders" => ["--target", "--setting", "--value", "--confirm"],
             "editor-status" => ["--mod-dir"],
             "game-status" => ["--game-dir", "--log-file"],
-            "workshop-update" => ["--mod-dir", "--preview-dir", "--changelog", "--content-only", "--confirm"],
+            "workshop-update" => ["--mod-dir", "--add-dependencies-only", "--preview-dir", "--changelog", "--content-only", "--confirm"],
             "workshop-create" => ["--mod-dir", "--visibility", "--dependencies", "--tags", "--changelog", "--confirm"],
             "workshop-status" => ["--operation"],
             "unity-explorer" => ["--game-dir", "--confirm", "--operation"],
@@ -238,9 +240,13 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         string visibility = action == "workshop-create" ? Required("--visibility").ToLowerInvariant() : "";
         if (action == "workshop-create" && visibility is not ("public" or "friends-only" or "private" or "unlisted"))
             throw new ArgumentException("--visibility must be public, friends-only, private or unlisted.");
-        ulong[] dependencies = (options.GetValueOrDefault("--dependencies") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+        bool adding = options.ContainsKey("--add-dependencies-only");
+        if (adding && (contentOnly || options.ContainsKey("--preview-dir") || options.ContainsKey("--changelog")))
+            throw new ArgumentException("Adding dependencies cannot be combined with content or listing changes.");
+        ulong[] dependencies = (adding ? Required("--add-dependencies-only") : options.GetValueOrDefault("--dependencies") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Select(value => ulong.TryParse(value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) && id != 0
-                ? id : throw new ArgumentException("--dependencies requires comma-separated nonzero Workshop IDs.")).Distinct().ToArray();
+                ? id : throw new ArgumentException("Dependencies must be comma-separated nonzero Workshop IDs.")).Distinct().ToArray();
+        if (adding && dependencies.Length == 0) throw new ArgumentException("Provide at least one dependency ID.");
         string[] tags = (options.GetValueOrDefault("--tags") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Select(value => value.Trim()).Where(value => value.Length > 0).Distinct().ToArray();
         string changeLog = options.GetValueOrDefault("--changelog") ?? "";

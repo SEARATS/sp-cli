@@ -42,6 +42,8 @@ internal class WorkshopControls : IDisposable
     {
         internal string Id { get; } = Guid.NewGuid().ToString("N");
         internal bool Busy => state is "checking" or "creating" or "adding-dependencies" or "uploading";
+        private bool AddingOnly => command.Action == "workshop-update" && command.Dependencies.Length > 0;
+        private readonly HashSet<ulong> currentDependencies = [];
         private bool Creating => command.Action == "workshop-create";
         private string state = "checking";
         private bool agreementRequired;
@@ -70,6 +72,7 @@ internal class WorkshopControls : IDisposable
                 if (query == UGCQueryHandle_t.Invalid) throw new InvalidOperationException("Steam rejected the Workshop lookup.");
                 SteamUGC.SetAllowCachedResponse(query, 0);
                 Require(SteamUGC.SetLanguage(query, "english"), "query language");
+                if (AddingOnly) Require(SteamUGC.SetReturnChildren(query, true), "required items query");
                 Require(SteamUGC.SetReturnLongDescription(query, true), "description query");
                 if (previews.Length > 0) Require(SteamUGC.SetReturnAdditionalPreviews(query, true), "gallery query");
                 queryCall = CallResult<SteamUGCQueryCompleted_t>.Create(Queried);
@@ -115,20 +118,31 @@ internal class WorkshopControls : IDisposable
                 agreementRequired = result.m_bUserNeedsToAcceptWorkshopLegalAgreement;
                 if (!SteamUser.BLoggedOn() || SteamUser.GetSteamID().m_SteamID != account)
                     throw new InvalidOperationException("Steam account changed after creation. The new URL is saved; nothing uploaded.");
-                var dependencies = command.Dependencies.Distinct().ToArray();
-                dependenciesRemaining = dependencies.Length;
-                if (dependenciesRemaining == 0) { Submit(); return; }
-                state = "adding-dependencies";
-                foreach (ulong id in dependencies)
-                {
-                    var callback = CallResult<AddUGCDependencyResult_t>.Create(DependencyAdded);
-                    dependencyCalls.Add(callback);
-                    var call = SteamUGC.AddDependency(new PublishedFileId_t(manifest.ItemId), new PublishedFileId_t(id));
-                    if (call == SteamAPICall_t.Invalid) throw new InvalidOperationException($"Steam rejected dependency {id}. The new URL is saved.");
-                    callback.Set(call);
-                }
+                AddDependencies();
             }
             catch (Exception error) { Fail(error.Message); }
+        }
+
+        private void AddDependencies()
+        {
+            var dependencies = command.Dependencies.Except(currentDependencies).ToArray();
+            dependenciesRemaining = dependencies.Length;
+            if (dependenciesRemaining == 0) { FinishDependencies(); return; }
+            state = "adding-dependencies";
+            foreach (ulong id in dependencies)
+            {
+                var callback = CallResult<AddUGCDependencyResult_t>.Create(DependencyAdded);
+                dependencyCalls.Add(callback);
+                var call = SteamUGC.AddDependency(new PublishedFileId_t(manifest.ItemId), new PublishedFileId_t(id));
+                if (call == SteamAPICall_t.Invalid) throw new InvalidOperationException($"Steam rejected dependency {id}. Check the item before retrying.");
+                callback.Set(call);
+            }
+        }
+
+        private void FinishDependencies()
+        {
+            if (AddingOnly) state = "updated";
+            else Submit();
         }
 
         private void DependencyAdded(AddUGCDependencyResult_t result, bool ioFailure)
@@ -137,8 +151,8 @@ internal class WorkshopControls : IDisposable
             try
             {
                 if (ioFailure || result.m_eResult != EResult.k_EResultOK || result.m_nPublishedFileId.m_PublishedFileId != manifest.ItemId)
-                    throw new InvalidOperationException($"Steam could not add dependency {result.m_nChildPublishedFileId}: {result.m_eResult}. The new URL is saved.");
-                if (--dependenciesRemaining == 0) Submit();
+                    throw new InvalidOperationException($"Steam could not add dependency {result.m_nChildPublishedFileId}: {result.m_eResult}. Check the item before retrying.");
+                if (--dependenciesRemaining == 0) FinishDependencies();
             }
             catch (Exception error) { Fail(error.Message); }
         }
@@ -160,6 +174,23 @@ internal class WorkshopControls : IDisposable
                 manifest.ValidateTarget(item.m_nPublishedFileId.m_PublishedFileId, item.m_nConsumerAppID.m_AppId, remoteTitle);
                 if (command.ContentOnly && !string.Equals(remoteTitle.Trim(), manifest.Title.Trim(), StringComparison.Ordinal))
                     throw new InvalidOperationException($"Workshop title '{remoteTitle}' does not match pinned title '{manifest.Title}'.");
+                if (AddingOnly)
+                {
+                    if (command.ContentOnly || command.ChangeLog.Length > 0 || command.PreviewDirectory.Length > 0 ||
+                        command.Dependencies.Any(id => id == 0 || id == manifest.ItemId))
+                        throw new ArgumentException("Specify only valid required items for this update.");
+                    if (account != owner || !SteamUser.BLoggedOn() || SteamUser.GetSteamID().m_SteamID != account)
+                        throw new InvalidOperationException("Only the signed-in Workshop owner can add required items.");
+                    if (item.m_unNumChildren > 0)
+                    {
+                        var children = new PublishedFileId_t[item.m_unNumChildren];
+                        Require(SteamUGC.GetQueryUGCChildren(query, 0, children, item.m_unNumChildren), "required items");
+                        foreach (var child in children) currentDependencies.Add(child.m_PublishedFileId);
+                    }
+                    if (!command.Confirm) { state = "preview"; return; }
+                    AddDependencies();
+                    return;
+                }
                 if (previews.Length > 0) ReadPreviews();
                 if (!command.Confirm) { state = "preview"; return; }
                 Submit();
@@ -246,8 +277,9 @@ internal class WorkshopControls : IDisposable
                 ok = state is "preview" or "updated" or "created", action = command.Action, operation = Id, state,
                 url = manifest.Url, publishedFileId = manifest.ItemId == 0 ? null : manifest.ItemId.ToString(), appId = WorkshopManifest.AppId,
                 contentOnly = command.ContentOnly,
-                title = command.ContentOnly ? remoteTitle : manifest.Name,
-                description = command.ContentOnly ? remoteDescription : manifest.Description,
+                currentDependencies = AddingOnly ? currentDependencies.ToArray() : null,
+                title = command.ContentOnly || AddingOnly ? remoteTitle : manifest.Name,
+                description = command.ContentOnly || AddingOnly ? remoteDescription : manifest.Description,
                 currentTitle = remoteTitle, currentDescription = remoteDescription,
                 previewImages = previews.Select(file => file.Name).ToArray(), currentPreviewImages = currentPreviews.Keys.ToArray(),
                 ownerSteamId = owner == 0 ? null : owner.ToString(),

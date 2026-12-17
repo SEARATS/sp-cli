@@ -55,6 +55,7 @@ internal partial class GameClient
             "screenshot" when command.Request.HideHud || command.Request.Text == "jpeg" => "still-capture",
             "camera" or "camera-reset" or "record" or "record-stop" => "film",
             "workshop-create" or "double-click" or "keel" => command.Request.Action,
+            "workshop-update" when command.Request.Dependencies.Length > 0 => "workshop-add-dependencies",
             "workshop-update" when command.Request.ContentOnly => "workshop-content-only",
             "workshop-update" when command.Request.PreviewDirectory.Length > 0 => "workshop-preview-images",
             "workshop-update" or "workshop-status" => "workshop-update",
