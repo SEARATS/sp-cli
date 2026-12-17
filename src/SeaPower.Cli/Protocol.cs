@@ -35,6 +35,7 @@ internal record GameRequest(string Action)
     public int Duration { get; init; }
     public bool HideHud { get; init; }
     public bool ShowHud { get; init; }
+    public int SettleFrames { get; init; }
     public float Speed { get; init; } = 1;
     public float Value { get; init; }
 }

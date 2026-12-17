@@ -45,6 +45,11 @@ internal partial class GameClient
 
     internal async Task<JsonElement> ExecuteAsync(CliCommand command, CancellationToken cancellation)
     {
+        if (command.ScreenshotIni != null)
+        {
+            requiredCapability = "encyclopedia-shot";
+            return await ScreenshotBake.RunAsync(command, directory, OpenEncyclopediaAsync, SendAsync, cancellation);
+        }
         requiredCapability = command.Request.Action switch
         {
             "screenshot" when command.Request.HideHud || command.Request.Text == "jpeg" => "still-capture",
@@ -214,7 +219,15 @@ internal partial class GameClient
     private async Task<JsonElement> SendAsync(GameRequest command, CancellationToken cancellation)
     {
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(TimeSpan.FromSeconds(12));
+        // Unity may block its own command queue while building the museum scene.
+        // The caller's overall timeout still bounds the wait. Never resubmit an action.
+        int seconds = command.Action switch
+        {
+            "encyclopedia-ready" => 240,
+            "encyclopedia" or "encyclopedia-unit" or "encyclopedia-shot" => 60,
+            _ => 12,
+        };
+        timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
         CancellationToken token = timeout.Token;
         string id = Guid.NewGuid().ToString("N");
         string temporary = Path.Combine(directory, id + ".request.tmp");
@@ -227,7 +240,7 @@ internal partial class GameClient
             {
                 token.ThrowIfCancellationRequested();
                 await CheckSessionAsync(token);
-                GameRequest request = command with { Session = session!, Request = id, Expires = DateTime.UtcNow.AddSeconds(10) };
+                GameRequest request = command with { Session = session!, Request = id, Expires = DateTime.UtcNow.AddSeconds(seconds - 2) };
                 byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(request, WireJson.Options);
                 if (bytes.Length > 16384) throw new ArgumentException("Request exceeds the bridge's 16 KB limit.");
                 await File.WriteAllBytesAsync(temporary, bytes, token);
@@ -247,7 +260,7 @@ internal partial class GameClient
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            throw new TimeoutException("The game bridge did not respond within 12 seconds. Inspect before retrying an action.");
+            throw new TimeoutException($"The game bridge did not respond within {seconds} seconds. Inspect before retrying an action.");
         }
         finally
         {

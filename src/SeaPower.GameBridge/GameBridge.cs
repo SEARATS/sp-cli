@@ -15,6 +15,7 @@ public class GameBridge : MonoBehaviour
     private readonly string directory = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "SeaPowerGameBridge");
     private FilmCamera filmCamera = null!;
     private FilmCapture filmCapture = null!;
+    private EncyclopediaShot shot = null!;
     private float nextPoll;
     private bool ready;
 
@@ -27,7 +28,8 @@ public class GameBridge : MonoBehaviour
         harmony.CreateClassProcessor(typeof(PlayerBriefing)).Patch();
         harmony.CreateClassProcessor(typeof(PlayerCombat)).Patch();
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "details", "screenshot", "still-capture", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel", "film" } }));
+        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "encyclopedia-shot", "details", "screenshot", "still-capture", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel", "film" } }));
+        shot = gameObject.AddComponent<EncyclopediaShot>();
         filmCamera = gameObject.AddComponent<FilmCamera>();
         filmCapture = gameObject.AddComponent<FilmCapture>();
         ready = true;
@@ -52,7 +54,12 @@ public class GameBridge : MonoBehaviour
             if (command == null || !Guid.TryParseExact(command.Request, "N", out _)) return;
             if (command.Session != session || command.Expires < DateTime.UtcNow)
                 throw new InvalidOperationException("Expired request or stale game session. Inspect again.");
-            if (command.Action is "workshop-update" or "workshop-create" or "workshop-status") Reply(command, workshop.Execute(command));
+            if (command.Action == "encyclopedia-shot")
+            {
+                KeelInterop.EnsureReady();
+                shot.Begin(command, WriteScreenshot, Reply);
+            }
+            else if (command.Action is "workshop-update" or "workshop-create" or "workshop-status") Reply(command, workshop.Execute(command));
             else if (command.Action == "camera") Reply(command, filmCamera.Follow(command));
             else if (command.Action == "camera-reset") { filmCamera.Release(); Reply(command, new { ok = true }); }
             else if (command.Action == "record") Reply(command, filmCapture.Begin(command, directory));
@@ -107,10 +114,10 @@ public class GameBridge : MonoBehaviour
             if (texture == null) throw new InvalidOperationException("The game has no rendered frame to capture.");
             string folder = Path.Combine(directory, "screenshots");
             Directory.CreateDirectory(folder);
-            bool jpeg = command.Text == "jpeg";
+            bool jpeg = command.Action == "screenshot" && command.Text == "jpeg";
             string path = Path.Combine(folder, command.Request + (jpeg ? ".jpg" : ".png"));
             File.WriteAllBytes(path, jpeg ? texture.EncodeToJPG(96) : texture.EncodeToPNG());
-            Reply(command, new { ok = true, action = "screenshot", path, width = texture.width,
+            Reply(command, new { ok = true, action = "screenshot", path, frame = command.Request, width = texture.width,
                 height = texture.height, capturedUtc = DateTime.UtcNow, time = TimeControls.Read(), keel = KeelInterop.Read() });
         }
         catch (Exception error) { Reply(command, new { error = error.Message }); }
@@ -161,6 +168,7 @@ internal class GameCommand
     public int Duration { get; set; }
     public bool HideHud { get; set; }
     public bool ShowHud { get; set; }
+    public int SettleFrames { get; set; }
     public float Speed { get; set; } = 1;
     public float Value { get; set; }
 }

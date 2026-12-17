@@ -7,6 +7,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
 {
     internal string? UntilLog { get; init; }
     internal string? ScreenshotOutput { get; init; }
+    internal string? ScreenshotIni { get; init; }
     internal string? VideoOutput { get; init; }
     internal string? GameDirectory { get; init; }
     internal string? LogFile { get; init; }
@@ -18,6 +19,8 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
 
         seapower-cli inspect
         seapower-cli screenshot [--output FILE.png|FILE.jpg] [--hide-hud]
+        seapower-cli bake-screenshots --ini FILE.ini [--output DIRECTORY --confirm] [--timeout 600]
+        Validate named [Screenshot.NAME] sections offline. With --confirm, render them in the Encyclopedia.
         seapower-cli wait-control --where EXPRESSION [--timeout SECONDS]
         seapower-cli camera --ship MISSION_KEY [--right M --up M --forward M --yaw DEG --pitch DEG --distance M --fov DEG]
         seapower-cli camera-reset
@@ -134,6 +137,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         {
             "inspect" or "update" or "units" or "units-update" or "ooda-status" or "status" or "pause" or "resume" or "presets" => [],
             "screenshot" => ["--output", "--hide-hud"],
+            "bake-screenshots" => ["--ini", "--output", "--confirm"],
             "wait-control" => ["--where", "--params"],
             "camera" => ["--ship", "--right", "--up", "--forward", "--yaw", "--pitch", "--distance", "--fov"],
             "record" => ["--output", "--seconds", "--fps", "--show-hud", "--until-log", "--log-file"],
@@ -217,6 +221,8 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         string extension = Path.GetExtension(screenshotOutput)?.ToLowerInvariant() ?? "";
         if (screenshotOutput != null && extension is not (".png" or ".jpg" or ".jpeg"))
             throw new ArgumentException("--output requires a PNG or JPEG filename.");
+        if (action == "bake-screenshots" && (options.ContainsKey("--output") || options.ContainsKey("--confirm")))
+            screenshotOutput = Path.GetFullPath(Required("--output"));
         bool advance = action == "advance-sim";
         if (advance) Required("--minutes");
         int seconds = advance ? 60 * Number("--minutes", 0, 1, 1440) : Number("--seconds", 60, 1, 86400);
@@ -284,7 +290,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             throw new ArgumentException("Speed must be a native step between 0.1 and 100.");
         int defaultTimeout = action switch
         {
-            "workshop-update" or "workshop-create" => 600,
+            "workshop-update" or "workshop-create" or "bake-screenshots" => 600,
             "wait-sim" => Math.Clamp(seconds * 2, 30, 86400),
             "advance-sim" => Math.Clamp((int)Math.Ceiling(2 * seconds / (double)speed), 30, 86400),
             "record" => Math.Clamp(seconds * 5 + 120, 120, 86400),
@@ -312,6 +318,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         }, seconds, Number("--timeout", defaultTimeout, 1, 86400), query, input)
         {
             ScreenshotOutput = screenshotOutput,
+            ScreenshotIni = action == "bake-screenshots" ? Path.GetFullPath(Required("--ini")) : null,
             UntilLog = options.ContainsKey("--until-log") ? Required("--until-log") : null,
             VideoOutput = action == "record" ? Path.GetFullPath(Required("--output")) : null,
             GameDirectory = options.ContainsKey("--game-dir") ? Required("--game-dir") : null,

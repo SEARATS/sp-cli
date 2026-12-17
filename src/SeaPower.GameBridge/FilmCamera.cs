@@ -42,12 +42,17 @@ internal class FilmCamera : MonoBehaviour
     {
         if (pivot == null) return;
         if (ship == null || camera == null || !PlayerTime.Available) { Release(); return; }
+        Frame(camera, ship, focusMeters, yaw, pitch, distance, pivot);
+        camera.fieldOfView = fov;
+    }
+
+    internal static void Frame(Camera camera, ObjectBase ship, Vector3 focusMeters, float yaw, float pitch, float distance, GameObject? pivot = null)
+    {
         var heading = Quaternion.Euler(0, ship.Heading.Value, 0);
         var focus = ship.transform.position + heading * (focusMeters * Utils.heightInMeterToUnity(1));
         var rotation = heading * Quaternion.Euler(pitch, yaw, 0);
-        pivot.transform.position = focus;
+        if (pivot != null) pivot.transform.position = focus;
         camera.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);
-        camera.fieldOfView = fov;
     }
 
     internal void Release()
