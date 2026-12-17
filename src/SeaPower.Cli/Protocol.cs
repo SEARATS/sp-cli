@@ -31,10 +31,12 @@ internal record GameRequest(string Action)
     public float Yaw { get; init; }
     public float Distance { get; init; }
     public float Fov { get; init; }
+    public float FrameAspect { get; init; }
     public int Fps { get; init; }
     public int Duration { get; init; }
     public bool HideHud { get; init; }
     public bool ShowHud { get; init; }
+    public int SettleFrames { get; init; }
     public float Speed { get; init; } = 1;
     public float Value { get; init; }
 }
