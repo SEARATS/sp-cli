@@ -62,7 +62,15 @@ internal static class PortableEditor
         var settings = Path.Combine(user, "settings.json");
         if (!File.Exists(settings)) File.Copy(Path.Combine(app, "data", "user-data", "User", "settings.json"), settings);
         Directory.CreateDirectory(mods);
-        var extensions = Path.Combine(app, "data", "extensions");
+        var extensions = Path.Combine(profile, "extensions");
+        var bundled = Path.Combine(app, "data", "extensions");
+        // Seed once. Future bundles share this profile, including any newer gallery installs.
+        if (!Directory.Exists(extensions)) Directory.Move(bundled, extensions);
+        else if (Directory.Exists(bundled) && !File.Exists(Path.Combine(app, ".extensions-ready")))
+        {
+            UpgradeExtensions(app, exe, profile, extensions);
+            File.WriteAllText(Path.Combine(app, ".extensions-ready"), "");
+        }
         var info = new ProcessStartInfo(exe, $"--reuse-window --extensions-dir \"{extensions}\" \"{mods}\"")
         {
             WorkingDirectory = app,
@@ -71,5 +79,38 @@ internal static class PortableEditor
         info.EnvironmentVariables["VSCODE_PORTABLE"] = profile;
         info.EnvironmentVariables["SEA_POWER_DIR"] = game;
         return info;
+    }
+
+    private static void UpgradeExtensions(string app, string exe, string profile, string extensions)
+    {
+        // Use VSCodium's CLI for upgrades so its profile indexes remain under editor control.
+        var cli = Path.Combine(app, "resources", "app", "out", "cli.js");
+        string Run(string args)
+        {
+            var start = new ProcessStartInfo(exe, $"\"{cli}\" --extensions-dir \"{extensions}\" {args}")
+            {
+                UseShellExecute = false, WorkingDirectory = app, CreateNoWindow = true,
+                RedirectStandardOutput = true
+            };
+            start.EnvironmentVariables["VSCODE_PORTABLE"] = profile;
+            start.EnvironmentVariables["ELECTRON_RUN_AS_NODE"] = "1";
+            using var process = Process.Start(start) ?? throw new IOException("Cannot run VSCodium CLI.");
+            var output = process.StandardOutput.ReadToEndAsync();
+            if (!process.WaitForExit(120000)) throw new IOException("Editor extension update timed out.");
+            if (process.ExitCode != 0) throw new IOException("Editor extension update failed.");
+            return output.GetAwaiter().GetResult();
+        }
+
+        var installed = Run("--list-extensions --show-versions").Split('\n');
+        foreach (var vsix in Directory.GetFiles(Path.Combine(app, "bundled"), "*.vsix"))
+        {
+            var parts = Path.GetFileNameWithoutExtension(vsix).Split('@');
+            if (parts.Length != 2 || !Version.TryParse(parts[1], out var version)) continue;
+            var prefix = parts[0] + "@";
+            var current = installed.FirstOrDefault(line => line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+            // Leave intentionally uninstalled extensions alone.
+            if (current != null && Version.TryParse(current.Substring(prefix.Length).Trim(), out var previous) && previous < version)
+                Run($"--install-extension \"{vsix}\"");
+        }
     }
 }

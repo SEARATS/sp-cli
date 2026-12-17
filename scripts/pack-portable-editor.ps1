@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][string]$CacheDirectory,
     [hashtable]$Settings = @{},
     [string]$IconPng,
+    [string]$TitleBarIconSvg,
     [string]$VSCodiumZip
 )
 $ErrorActionPreference = 'Stop'
@@ -24,6 +25,8 @@ function Add-PortableExtension([IO.Compression.ZipArchive]$Zip, [hashtable]$Exte
             throw "Expected $id $version"
         }
         $prefix = "data/extensions/$id-$version/"
+        # Offline upgrades use the editor CLI, while first launch works without running an installer.
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($Zip, (Resolve-Path -LiteralPath $Extension.Vsix).Path, "bundled/$id@$version.vsix", 'NoCompression') | Out-Null
         foreach ($entry in $package.Entries) {
             if (!$entry.FullName.StartsWith('extension/') -or !$entry.Name) { continue }
             $relative = $entry.FullName.Substring('extension/'.Length)
@@ -54,6 +57,12 @@ try {
     try {
         foreach ($extension in $Extensions) { Add-PortableExtension $zip $extension }
         if ($IconPng) { & "$PSScriptRoot/set-portable-editor-icon.ps1" -Zip $zip -IconPng $IconPng -CacheDirectory $CacheDirectory }
+        if ($TitleBarIconSvg) {
+            # The custom Electron title bar uses its own image, separate from the shell icon.
+            $titleIcon = 'resources/app/out/media/code-icon.svg'
+            $zip.GetEntry($titleIcon).Delete()
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Resolve-Path -LiteralPath $TitleBarIconSvg).Path, $titleIcon) | Out-Null
+        }
         $writer = [IO.StreamWriter]::new($zip.CreateEntry('data/user-data/User/settings.json').Open())
         try { $writer.WriteLine(($Settings | ConvertTo-Json -Depth 10)) } finally { $writer.Dispose() }
         $shortcut = [IO.StreamWriter]::new($zip.CreateEntry('Text Editor.cmd').Open())
