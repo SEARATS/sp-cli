@@ -7,7 +7,7 @@ namespace SpCli.Editor;
 
 internal static class PortableEditor
 {
-    internal static Task LaunchAsync(string applicationId, string game) => Task.Run(() =>
+    internal static Task LaunchAsync(string applicationId, string game, Action<string>? prepareWorkspace = null) => Task.Run(() =>
     {
         var assembly = typeof(PortableEditor).Assembly;
         var archive = Path.Combine(Path.GetDirectoryName(assembly.Location)!, "Editor.zip");
@@ -17,6 +17,7 @@ internal static class PortableEditor
         var root = Path.Combine(local, "SEARATS", applicationId);
         var mods = Path.Combine(Path.GetDirectoryName(local)!, "LocalLow", "Triassic Games", "Sea Power", "Mods");
         var info = Prepare(root, archive, hash, game, mods);
+        prepareWorkspace?.Invoke(mods);
         using var editor = Process.Start(info) ?? throw new IOException("VSCodium failed to start.");
     });
 
