@@ -13,6 +13,8 @@ Only `launch --confirm` starts Sea Power. See the [changelog](CHANGELOG.md) for 
 
 ## Build and enable
 
+Enabling [SP-CLI](https://steamcommunity.com/sharedfiles/filedetails/?id=3857545490) in Sea Power's mod manager starts the bridge. While enabled, local tools can control the game and submit Workshop changes through your Steam session.
+
 Build or publish the CLI with the .NET 10 SDK:
 
 ```powershell
@@ -43,14 +45,11 @@ Pass `-p:AnchorChainDll=PATH` if Anchor Chain is in a different Workshop library
 
 Deployment is the default on Windows. Close the game first, or use
 `-p:DeployToGame=false` to build without deploying.
-Create `enabled.txt` beside the deployed DLL in
-`Sea Power_Data/StreamingAssets/SeaPowerGameBridge`, then launch Sea Power.
-Changes to the bridge DLL require a
-game restart; changes to CLI logic do not.
+Use either the Workshop copy or the local build. Changes to the bridge DLL require a game restart.
 
 When upgrading from UI Helper, close the game and remove its old
 `SeaPowerUiHelper/SeaPower.UiHelper.dll` before deploying the new bridge.
-Enable the new folder with `enabled.txt` and rebuild the CLI too. Its transport
+Rebuild the CLI too. Its transport
 path is now `%LOCALAPPDATA%/SeaPowerGameBridge`; the old bridge cannot serve it.
 
 ## Commands
@@ -364,10 +363,7 @@ Supply an existing mission `.ini` file, using an absolute path or a path relativ
 to the current directory. The command does not copy or rewrite the file. Select
 the side through the mission's own settings; it does not override player taskforces.
 
-This option requires the updated `SeaPower.GameBridge.dll` and `enabled.txt` in
-`Sea Power_Data/StreamingAssets/SeaPowerGameBridge`. The CLI checks those files
-before starting Steam, then waits for a fresh bridge session and a ready main
-menu. It calls the native Scenarios Play entry point on the game thread. The
+The CLI waits for a fresh bridge session and a ready main menu, then calls the native Scenarios Play entry point on the game thread. The
 bridge rejects a load during an active mission, scene transition or open dialog.
 Startup popups need dismissal before the main menu becomes ready.
 

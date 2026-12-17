@@ -1,5 +1,10 @@
 # Changelog
 
+## Game Bridge 0.2.10 and CLI 0.2.5 | 2026-12-16
+
+- Enabling SP-CLI in the mod manager starts the bridge. The old enabled.txt marker is ignored. Disable the mod in the manager to turn off the command queue.
+- Scenario launches now wait for the active bridge session, including Workshop installations.
+
 ## Game Bridge 0.2.9 and CLI 0.2.4 | 2026-12-16
 
 - Preview a screenshot plan with bake-screenshots --ini FILE.ini. Add --output DIRECTORY --confirm to bake named Encyclopedia views using the framing and aspect ratio in the INI.
