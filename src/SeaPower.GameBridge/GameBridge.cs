@@ -28,7 +28,7 @@ public class GameBridge : MonoBehaviour
         harmony.CreateClassProcessor(typeof(PlayerBriefing)).Patch();
         harmony.CreateClassProcessor(typeof(PlayerCombat)).Patch();
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "encyclopedia-shot", "framed-shot", "details", "screenshot", "still-capture", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel", "film" } }));
+        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "encyclopedia-shot", "framed-shot", "details", "screenshot", "still-capture", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "workshop-add-dependencies", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel", "film" } }));
         shot = gameObject.AddComponent<EncyclopediaShot>();
         filmCamera = gameObject.AddComponent<FilmCamera>();
         filmCapture = gameObject.AddComponent<FilmCapture>();
