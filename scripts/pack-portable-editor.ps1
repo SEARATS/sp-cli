@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][hashtable[]]$Extensions,
-    [Parameter(Mandatory)][string]$Archive,
+    [Parameter(Mandatory)][string]$OutputDirectory,
     [Parameter(Mandatory)][string]$CacheDirectory,
     [hashtable]$Settings = @{},
     [string]$IconPng,
@@ -24,9 +24,7 @@ function Add-PortableExtension([IO.Compression.ZipArchive]$Zip, [hashtable]$Exte
         if ("$($manifest.publisher).$($manifest.name)" -ne $id -or $manifest.version -ne $version) {
             throw "Expected $id $version"
         }
-        $prefix = "data/extensions/$id-$version/"
-        # Offline upgrades use the editor CLI, while first launch works without running an installer.
-        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($Zip, (Resolve-Path -LiteralPath $Extension.Vsix).Path, "bundled/$id@$version.vsix", 'NoCompression') | Out-Null
+        $prefix = "resources/app/extensions/$id/"
         foreach ($entry in $package.Entries) {
             if (!$entry.FullName.StartsWith('extension/') -or !$entry.Name) { continue }
             $relative = $entry.FullName.Substring('extension/'.Length)
@@ -49,8 +47,9 @@ if (!$VSCodiumZip) {
     }
 }
 if ((Get-FileHash -LiteralPath $VSCodiumZip).Hash -ne $digest) { throw "Expected the official $file" }
-$Archive = [IO.Path]::GetFullPath($Archive, $PWD.Path)
-$stage = "$Archive.$([guid]::NewGuid().ToString('N')).tmp"
+$target = [IO.Path]::GetFullPath($OutputDirectory, $PWD.Path)
+if (Test-Path -LiteralPath $target) { throw "Use a fresh output directory: $target" }
+$stage = Join-Path $CacheDirectory "$([guid]::NewGuid().ToString('N')).tmp"
 try {
     Copy-Item -LiteralPath $VSCodiumZip -Destination $stage
     $zip = [IO.Compression.ZipFile]::Open($stage, 'Update')
@@ -63,13 +62,13 @@ try {
             $zip.GetEntry($titleIcon).Delete()
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Resolve-Path -LiteralPath $TitleBarIconSvg).Path, $titleIcon) | Out-Null
         }
-        $writer = [IO.StreamWriter]::new($zip.CreateEntry('data/user-data/User/settings.json').Open())
+        $writer = [IO.StreamWriter]::new($zip.CreateEntry('settings.json').Open())
         try { $writer.WriteLine(($Settings | ConvertTo-Json -Depth 10)) } finally { $writer.Dispose() }
-        $shortcut = [IO.StreamWriter]::new($zip.CreateEntry('Text Editor.cmd').Open())
-        try { $shortcut.WriteLine('@start "" "%~dp0VSCodium.exe" --reuse-window') } finally { $shortcut.Dispose() }
+        $ids = [IO.StreamWriter]::new($zip.CreateEntry('bundled-extensions.txt').Open())
+        try { foreach ($extension in $Extensions) { $ids.WriteLine($extension.Id) } } finally { $ids.Dispose() }
     } finally { $zip.Dispose() }
-    [IO.File]::Move($stage, $Archive, $true)
+    [IO.Compression.ZipFile]::ExtractToDirectory($stage, $target)
 } finally {
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage }
 }
-(Get-FileHash -LiteralPath $Archive).Hash
+(Get-FileHash -LiteralPath (Join-Path $target 'VSCodium.exe')).Hash

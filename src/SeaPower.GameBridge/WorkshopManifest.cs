@@ -128,6 +128,16 @@ internal class WorkshopManifest
             throw new ArgumentException("Mod folder contains no payload to upload.");
         return files.ToArray();
 
+        bool IsEditorToolDirectory(DirectoryInfo child)
+        {
+            // The packaged editor ships CLI shims and its search engine in bin directories.
+            var relative = child.FullName.Substring(Directory.TrimEnd(Path.DirectorySeparatorChar).Length + 1).Replace('\\', '/');
+            return relative is ("Editor/bin" or "Editor/resources/app/node_modules/semver/bin"
+                or "Editor/resources/app/node_modules.asar.unpacked/@vscode/ripgrep-universal/bin")
+                && File.Exists(Path.Combine(Directory, "Editor", "VSCodium.exe"))
+                && File.Exists(Path.Combine(Directory, "Editor", "resources", "app", "product.json"));
+        }
+
         void Visit(DirectoryInfo folder)
         {
             if ((folder.Attributes & FileAttributes.ReparsePoint) != 0)
@@ -138,7 +148,7 @@ internal class WorkshopManifest
                     throw new ArgumentException($"Upload folders cannot contain links: {entry.FullName}");
                 if (entry is DirectoryInfo child)
                 {
-                    if (child.Name is ".git" or "bin" or "obj")
+                    if (child.Name is ".git" or "obj" || (child.Name == "bin" && !IsEditorToolDirectory(child)))
                         throw new ArgumentException("Use a packaged mod folder, not a source/build directory.");
                     Visit(child);
                 }
