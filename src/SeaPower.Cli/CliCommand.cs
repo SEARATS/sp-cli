@@ -11,6 +11,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
     internal string? VideoOutput { get; init; }
     internal string? GameDirectory { get; init; }
     internal string? LogFile { get; init; }
+    internal bool KeepMods { get; init; }
     internal string? RequirePattern { get; init; }
     internal string? Scenario { get; init; }
     internal int TailLines { get; init; } = 200;
@@ -50,7 +51,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         seapower-cli workshop-status [--operation TOKEN]
         seapower-cli unity-explorer [status|install|enable|disable] [--confirm] [--game-dir PATH]
         seapower-cli logs [--tail 200] [--game-dir PATH] [--log-file PATH]
-        seapower-cli launch --confirm [--require-pattern REGEX] [--timeout 60] [--game-dir PATH]
+        seapower-cli launch --confirm [--keep-mods] [--require-pattern REGEX] [--timeout 60] [--game-dir PATH]
         seapower-cli launch --confirm --scenario FILE.ini [--timeout 120]
         seapower-cli load-scenario --scenario FILE.ini --confirm
         seapower-cli cancel-scenario --confirm
@@ -78,6 +79,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         --scenario uses an existing INI path, absolute or relative to the current directory.
         It requires an enabled, updated game bridge and submits the native load once the main menu is ready.
         Success means load-requested, not tactical readiness; generated launchers can open their setup menu.
+        --keep-mods sets aside a stale incomplete-launch marker for this launch only. Close the game first.
         Launch timeout/cancellation does not close the game. Check game-status before retrying.
         load-scenario works in an already running game, from the main or Scenarios menu.
         advance-sim runs at the requested time compression and pauses after N simulation minutes.
@@ -153,7 +155,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             "unity-explorer" => ["--game-dir", "--confirm", "--operation"],
             "keel" => ["--operation"],
             "logs" => ["--game-dir", "--log-file", "--tail"],
-            "launch" => ["--game-dir", "--log-file", "--require-pattern", "--confirm", "--scenario"],
+            "launch" => ["--keep-mods", "--game-dir", "--log-file", "--require-pattern", "--confirm", "--scenario"],
             "load-scenario" => ["--scenario", "--confirm"],
             "cancel-scenario" => ["--confirm"],
             "menu" => ["--page", "--confirm"],
@@ -190,7 +192,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             else
             {
                 if (!allowed.Contains(key)) throw new ArgumentException($"Unknown option '{key}' for {action}.");
-                if (key is "--hide-hud" or "--show-hud" or "--confirm" or "--content-only" or "--json" or "--distinct" or "--count") value = "true";
+                if (key is "--keep-mods" or "--hide-hud" or "--show-hud" or "--confirm" or "--content-only" or "--json" or "--distinct" or "--count") value = "true";
                 else if (++index < args.Length && !args[index].StartsWith("--")) value = args[index];
                 else throw new ArgumentException($"{key} requires a value.");
             }
@@ -323,7 +325,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             VideoOutput = action == "record" ? Path.GetFullPath(Required("--output")) : null,
             GameDirectory = options.ContainsKey("--game-dir") ? Required("--game-dir") : null,
             LogFile = options.ContainsKey("--log-file") ? Required("--log-file") : null,
-            RequirePattern = pattern, Scenario = scenario, TailLines = Number("--tail", 200, 1, 5000),
+            KeepMods = options.ContainsKey("--keep-mods"), RequirePattern = pattern, Scenario = scenario, TailLines = Number("--tail", 200, 1, 5000),
         };
 
         string Required(string key, bool allowEmpty = false) => options.TryGetValue(key, out string? value) && (allowEmpty || !string.IsNullOrWhiteSpace(value))

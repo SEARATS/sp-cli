@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Check the startup marker with `game-status`. After an interrupted launch, close Sea Power and run `launch --keep-mods --confirm` to retain the selected mods for this start. The CLI backs up the old marker before Steam starts. It leaves mod settings and future recovery prompts intact.
+
 ## Game Bridge 0.2.10 and CLI 0.2.5 | 2026-12-16
 
 - Enabling SP-CLI in the mod manager starts the bridge. The old enabled.txt marker is ignored. Disable the mod in the manager to turn off the command queue.
