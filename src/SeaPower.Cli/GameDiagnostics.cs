@@ -13,6 +13,8 @@ internal class GameDiagnostics(CliCommand command)
     private readonly string playerLog = ResolvePlayerLog(command.LogFile);
     internal static string ResolvePlayerLog(string? file) => Path.GetFullPath(file ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", "Triassic Games", "Sea Power", "Player.log"));
+    // The beta checks this before loading the bridge. Never derive it from a caller's --log-file.
+    private static string LaunchMarker => Path.Combine(Path.GetDirectoryName(ResolvePlayerLog(null))!, "launch_incomplete.marker");
     private string Executable => Path.Combine(directory, "Sea Power.exe");
     private string BepInExLog => Path.Combine(directory, "BepInEx", "LogOutput.log");
 
@@ -22,6 +24,7 @@ internal class GameDiagnostics(CliCommand command)
         {
             gameDirectory = directory, executable = Executable, executableExists = File.Exists(Executable),
             processIds = ProcessIds(), playerLog = Describe(playerLog), bepInExLog = Describe(BepInExLog),
+            launchMarker = Describe(LaunchMarker),
         }, WireJson.Options),
         "logs" => await LogsAsync(cancellation),
         "launch" => await LaunchAsync(cancellation),
@@ -60,7 +63,21 @@ internal class GameDiagnostics(CliCommand command)
         string before = File.Exists(playerLog) ? await ReadLogAsync(playerLog, cancellation) : "";
         cancellation.ThrowIfCancellationRequested();
         DateTime launchUtc = DateTime.UtcNow;
-        using Process? steam = Process.Start(new ProcessStartInfo("steam://run/1286220") { UseShellExecute = true });
+        string? previous = null;
+        if (command.KeepMods && File.Exists(LaunchMarker))
+        {
+            previous = $"{LaunchMarker}.{Guid.NewGuid():N}.previous";
+            File.Move(LaunchMarker, previous);
+        }
+        try
+        {
+            using Process? steam = Process.Start(new ProcessStartInfo("steam://run/1286220") { UseShellExecute = true });
+        }
+        catch
+        {
+            if (previous != null && !File.Exists(LaunchMarker)) File.Move(previous, LaunchMarker);
+            throw;
+        }
         while (true)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -76,7 +93,7 @@ internal class GameDiagnostics(CliCommand command)
                         ? await new GameClient().LoadScenarioAsync(path, launchUtc, cancellation) : null;
                     return JsonSerializer.SerializeToElement(new
                     {
-                        ok = true, action = "launch", launchUtc, processIds = processes,
+                        ok = true, action = "launch", launchUtc, processIds = processes, previousLaunchMarker = previous,
                         playerLog = Describe(playerLog), requiredPattern = command.RequirePattern, scenario,
                     }, WireJson.Options);
                 }
