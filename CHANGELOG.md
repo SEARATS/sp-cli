@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The CLI and Game Bridge now accept the three runtime bin folders bundled with the SP.ini Workshop editor. Other build directories and links are still rejected.
+- Game Bridge builds against Sea Power 261116 and 261216b, including the updated local clock and aircraft evasion states.
+
 ## Game Bridge 0.2.10 and CLI 0.2.5 | 2026-12-16
 
 - Enabling SP-CLI in the mod manager starts the bridge. The old enabled.txt marker is ignored. Disable the mod in the manager to turn off the command queue.
@@ -18,7 +23,7 @@
 
 ## 0.2.7 game bridge and 0.2.2 CLI unreleased
 
-- Follow a mission unit with a ship-relative camera. Record the game at 1× to an MP4 with an optional HUD. Finish after a duration, a matching log event, or a stop command.
+- Follow a mission unit with a ship-relative camera. Record the game at 1ï¿½ to an MP4 with an optional HUD. Finish after a duration, a matching log event, or a stop command.
 - Verified on Sea Power 0.9.3-261116 with a moving Sacramento and Spruance. Checked a full payout and breakaway, camera reset, fixed-duration export, early stop, stale log exclusion and existing-file protection.
 
 ## 0.2.6 game bridge and 0.2.1 CLI unreleased
