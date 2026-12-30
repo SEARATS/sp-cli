@@ -46,7 +46,8 @@ internal static partial class PlayerFlightDeck
                 _ => "Setting up attack pass"
             }, gate, true, NominalRangeNm: ammo?._maxLaunchRangeInMiles);
         }
-        if (state is MissileEvasion or AdvancedMissileEvasion)
+        // The beta removed the legacy state from AircraftStates.
+        if (state is AdvancedMissileEvasion || state?.GetType().FullName == "AircraftStates.MissileEvasion")
             return new("Evading", "Defensive maneuver interrupted the attack", true);
         return new(mount != null ? "Weapon assigned" : alignment != null ? "Aligning" : "Moving to engage", gate, true);
     }

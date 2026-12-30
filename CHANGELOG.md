@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The CLI and Game Bridge now accept the three runtime bin folders bundled with the SP.ini Workshop editor. Other build directories and links are still rejected.
+- Game Bridge builds against Sea Power 261116 and 261216b, including the updated local clock and aircraft evasion states.
+
 ## Game Bridge 0.2.10 and CLI 0.2.5 | 2026-12-16
 
 - Enabling SP-CLI in the mod manager starts the bridge. The old enabled.txt marker is ignored. Disable the mod in the manager to turn off the command queue.

@@ -170,7 +170,10 @@ internal static class PlayerPicture
         {
             SeaPower.Environment environment = Singleton<SeaPower.Environment>.Instance;
             clock["scenarioUtc"] = environment.StartTime.AddSeconds(GameTime.missionElapsedTime);
-            clock["scenarioLocal"] = environment.StartTimeLocal.AddSeconds(GameTime.missionElapsedTime);
+            // The game tracks local calendar rollover, including changes of time zone.
+            if (environment.TimeZoneAdjustedYear > 0 && environment.TimeZoneAdjustedMonth > 0 && environment.TimeZoneAdjustedDay > 0)
+                clock["scenarioLocal"] = new DateTime(environment.TimeZoneAdjustedYear, environment.TimeZoneAdjustedMonth,
+                    environment.TimeZoneAdjustedDay, environment.TimeZoneAdjustedHour, environment.Minutes, (int)environment.Seconds);
         }
         return clock;
     }
